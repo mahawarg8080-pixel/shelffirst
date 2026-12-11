@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ShelfFirst | Batch register</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5ef;color:#182c24;font:16px/1.5 "Inter",Arial,sans-serif}header{border-bottom:1px solid #cdd6c9;background:#fff}header>div,main{max-width:1100px;margin:auto;padding:18px 28px}header>div,.toolbar,.line,.stats,.actions{display:flex;align-items:center;justify-content:space-between;gap:14px}.brand{font-weight:800;font-size:24px;letter-spacing:-1px}.mark{display:inline-grid;place-items:center;background:#254936;color:#d0eb96;border-radius:8px;width:35px;height:35px;margin-right:9px}.meta,small{color:#52665b}.meta{font-size:14px}main{padding-top:32px;padding-bottom:64px}.hero{padding:30px 36px;background:#203e30;border-radius:20px;color:#f5f6de;display:grid;grid-template-columns:1fr auto;align-items:center;gap:16px}.hero small{color:#bdd498;letter-spacing:.1em;text-transform:uppercase;font-weight:bold}h1{font:normal clamp(32px,4.3vw,55px)/1.07 Georgia,serif;letter-spacing:-.035em;margin:12px 0}.hero p{margin:0;color:#e2e9d9}.stats{margin:18px 0 28px;gap:12px}.stat{flex:1;background:white;border:1px solid #d5dbcf;border-radius:12px;padding:14px 20px}.stat b{display:block;font-size:30px;line-height:1.2}.stat span{font-size:14px;color:#4c6053}h2{font:normal 30px Georgia,serif;margin:0}.toolbar{margin-bottom:14px}.actions{justify-content:flex-start;flex-wrap:wrap}.panel{background:white;border:1px solid #d3dbcf;border-radius:14px;overflow:hidden}button,input,select{font:inherit}button{cursor:pointer;background:#245336;color:white;border:1px solid transparent;padding:9px 15px;border-radius:8px;font-weight:600}button.alt{color:#234c33;background:white;border-color:#b6c6b7}button:hover{filter:brightness(.94)}button:focus-visible{outline:3px solid #e69c38;outline-offset:2px}.filters{padding:13px 18px;border-bottom:1px solid #dce2d7;display:flex;gap:12px;flex-wrap:wrap}input,select{border:1px solid #bac8ba;background:white;color:#1e3526;border-radius:7px;padding:9px 10px;min-width:0}.filters input{flex:1}.row{display:grid;grid-template-columns:2fr 1.55fr .85fr 90px;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid #e0e5da}.row:last-child{border:0}.row small{display:block}.tag{font-size:13px;font-weight:700;color:#775012;background:#fff0c2;border-radius:6px;padding:2px 7px;display:inline-block}.later{background:#e7f0df;color:#315838}.past{background:#f9dfdb;color:#80382d}.empty{padding:24px}.caption{font-size:14px;color:#516355;margin:10px 0}.foot{font-size:14px;color:#506354;margin:14px 0}.low{background:transparent;color:#32573c;padding:0;text-decoration:underline}.hero button{background:#d6ec9d;color:#203a28}dialog{border:1px solid #c4cebf;border-radius:16px;width:min(450px,94vw);padding:24px;color:#183221}dialog::backdrop{background:#17271ec4}dialog form{display:grid;gap:12px}label{display:grid;gap:3px;font-weight:600}dialog h2{margin-bottom:8px}.notice{min-height:1.5em;color:#285335;font-weight:bold}.row button{font-size:14px}.stamp{font-variant-numeric:tabular-nums}@media(max-width:650px){header>div,main{padding:14px}.hero{grid-template-columns:1fr;padding:24px}.hero button{justify-self:start}.stats{gap:6px;margin:12px 0 20px}.stat{padding:10px}.stat span{font-size:12px}.row{grid-template-columns:1.2fr 1fr;gap:6px;padding:14px}.row button{justify-self:start}.toolbar h2{font-size:25px}.meta{font-size:12px}.filters{padding:10px}.filters input{width:100%;flex-basis:100%}}
+</style></head><body>
+<header><div><span class="brand"><span class="mark" aria-hidden="true">≋</span>ShelfFirst</span><span class="meta">Shop inventory · Batch register</span></div></header>
+<main><section class="hero" aria-labelledby="priority"><div><small>First to sell</small><h1 id="priority"></h1><p id="hint"></p></div><button id="quick">Record sale</button></section>
+<div class="stats"><div class="stat"><b id="total"></b><span>Active batches</span></div><div class="stat"><b id="due"></b><span>Units due in 7 days</span></div><div class="stat"><b id="old"></b><span>Past-date units</span></div></div>
+<div class="toolbar"><h2>Batch register</h2><button id="add">+ Add batch</button></div>
+<section class="panel"><div class="filters"><input id="search" aria-label="Search product or batch" placeholder="Search product or batch"><select id="filter" aria-label="Expiry filter"><option value="all">All dates</option><option value="soon">Due in 7 days</option><option value="past">Past date</option></select></div><div id="rows"></div></section>
+<p class="foot" id="mode"></p><button id="clearDemo" class="low">Start an empty register</button><p id="msg" class="notice" role="status"></p>
+</main><dialog id="box"><form id="entry"><h2 id="title"></h2><div id="fields" style="display:grid;gap:12px"></div><div class="actions"><button type="submit" id="save">Save</button><button class="alt" type="button" id="cancel">Cancel</button></div><span id="error" role="alert"></span></form></dialog>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const key='shelffirst.register.v1';
+const dateKey=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+function relativeDate(delta){const d=new Date();d.setDate(d.getDate()+delta);return dateKey(d)}
+const days=date=>(Date.parse(date+'T00:00:00Z')-Date.parse(relativeDate(0)+'T00:00:00Z'))/86400000;
+const pretty=date=>new Date(date+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+function batch(name,code,qty,date){return {id:crypto.randomUUID(),name,code,qty,date}}
+function samples(){return {sample:true,items:[batch('Masala chai','MC-04',8,relativeDate(2)),batch('Masala chai','MC-05',15,relativeDate(18)),batch('Roasted chana','RC-12',12,relativeDate(6)),batch('Poha','PH-08',20,relativeDate(35))]}}
+let data;
+try {const raw=localStorage.getItem(key);data=raw?JSON.parse(raw):samples();if(!raw)localStorage.setItem(key,JSON.stringify(data))}catch{data=samples();el('msg').textContent='Browser storage is unavailable. Sample register loaded.'}
+function commit(next){try{localStorage.setItem(key,JSON.stringify(next));data=next;return true}catch{el('error').textContent='Could not save on this device. Check browser storage.';return false}}
+const escapeText=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function label(n){return n<0?'Past date':n===0?'Due today':n===1?'1 day left':n+' days left'}
+function render(){
+ const sorted=data.items.filter(i=>i.qty>0).sort((a,b)=>a.date.localeCompare(b.date)||a.name.localeCompare(b.name));
+ const first=sorted.find(i=>days(i.date)>=0);
+ el('priority').textContent=first?first.name:'No batches ready to sell';
+ el('hint').textContent=first?first.code+' · '+first.qty+' units · '+label(days(first.date)):'Add a current batch to see your next sale.';
+ el('quick').hidden=!first;el('quick').onclick=()=>openForm('sell',first);
+ el('total').textContent=sorted.length;
+ el('due').textContent=sorted.filter(i=>days(i.date)>=0&&days(i.date)<=7).reduce((a,i)=>a+i.qty,0);
+ el('old').textContent=sorted.filter(i=>days(i.date)<0).reduce((a,i)=>a+i.qty,0);
+ const term=el('search').value.toLowerCase().trim(),filter=el('filter').value;
+ const visible=sorted.filter(i=>{const n=days(i.date);return (i.name+' '+i.code).toLowerCase().includes(term)&&(filter==='all'||(filter==='past'?n<0:n>=0&&n<=7))});
+ el('rows').innerHTML=visible.map(i=>{const n=days(i.date);return '<div class="row"><div><strong>'+escapeText(i.name)+'</strong><small>'+escapeText(i.code)+'</small></div><div><span class="tag '+(n<0?'past':n>7?'later':'')+'">'+label(n)+'</span><small class="stamp">'+pretty(i.date)+'</small></div><span>'+i.qty+' units</span><button class="alt" data-id="'+escapeText(i.id)+'">'+(n<0?'Remove':'Sell')+'</button></div>'}).join('')||'<p class="empty">No matching batches.</p>';
+ el('mode').textContent=(data.sample?'Sample register. ':'Your register. ')+'Changes are saved in this browser on this device.';
+ el('clearDemo').hidden=!data.sample;
+}
+let intent,item;
+function openForm(action,selected){intent=action;item=selected;el('error').textContent='';el('title').textContent={add:'Add a batch',sell:'Record sale',remove:'Remove past-date stock',clear:'Start an empty register?'}[action];
+ const f=el('fields');
+ if(action==='add')f.innerHTML='<label>Product name<input name="product" maxlength="70" required></label><label>Batch code<input name="code" maxlength="35" required></label><label>Units in batch<input name="qty" type="number" min="1" max="999999" step="1" required></label><label>Expiry date<input name="date" type="date" required max="9999-12-31"></label>';
+ else if(action==='clear')f.textContent='This clears the sample register, including any changes you made to it.';
+ else f.innerHTML='<p>'+escapeText(item.name)+' · '+escapeText(item.code)+' · '+item.qty+' available</p><label>Units '+(action==='sell'?'sold':'removed')+'<input name="qty" type="number" min="1" max="'+item.qty+'" value="1" required></label>';
+ el('save').textContent={add:'Add batch',sell:'Save sale',remove:'Remove units',clear:'Clear sample register'}[action];el('box').showModal();
+}
+el('entry').onsubmit=e=>{e.preventDefault();const v=new FormData(e.target),qty=Number(v.get('qty'));let next=structuredClone(data),message='';
+ if(intent==='clear'){next={sample:false,items:[]};message='Your empty register is ready.'}
+ else if(intent==='add'){const name=v.get('product').trim(),code=v.get('code').trim(),date=v.get('date');if(!name||!code){el('error').textContent='Enter a product name and batch code.';return}
+ if(next.items.some(i=>i.qty>0&&i.name.toLowerCase()===name.toLowerCase()&&i.code.toLowerCase()===code.toLowerCase())){el('error').textContent='This product and batch code already exist.';return}
+ next.items.push(batch(name,code,qty,date));message='Added '+name+' · '+code+'.'}
+ else {const i=next.items.find(x=>x.id===item.id);if(!i||qty>i.qty||qty<1||!Number.isInteger(qty)||(intent==='sell'&&days(i.date)<0)){el('error').textContent='Stock changed. Close this window and check the batch.';return}
+ i.qty-=qty;message=(intent==='sell'?'Recorded sale of ':'Removed ')+qty+' units. '+i.qty+' remain in '+i.code+'.'}
+ if(commit(next)){el('box').close();el('msg').textContent=message;render()}};
+el('rows').onclick=e=>{const id=e.target.closest('button')?.dataset.id;if(id){const selected=data.items.find(i=>i.id===id);openForm(days(selected.date)<0?'remove':'sell',selected)}};
+el('cancel').onclick=()=>el('box').close();el('add').onclick=()=>openForm('add');el('clearDemo').onclick=()=>openForm('clear');
+el('search').oninput=render;el('filter').onchange=render;
+window.addEventListener('storage',e=>{if(e.key===key&&e.newValue){data=JSON.parse(e.newValue);render()}});
+render();
+</script></body></html>
