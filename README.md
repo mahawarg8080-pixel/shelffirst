@@ -4,7 +4,7 @@ ShelfFirst helps kirana owners choose which batch to sell first. The register ra
 
 ## Try the demo
 
-Open the live project at https://shelffirst-rackitup26.memorabletangerine3.chatgpt.site or serve this directory locally with `python -m http.server 8000` and open http://localhost:8000.
+Open the live project at https://mahawarg8080-pixel.github.io/shelffirst/ or serve this directory locally with `python -m http.server 8000` and open http://localhost:8000.
 
 1. In the sample register, Masala chai batch MC-04 has eight units due in two days.
 2. Select **Record sale**, enter **5**, and save. Three units remain in MC-04.
